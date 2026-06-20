@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruang Cerita Mu</title>
+<style>
+  :root{
+    --bg:#0F172A;--card:#1E293B;--card-2:#243349;
+    --primary:#3B82F6;--primary-dark:#2563EB;
+    --text:#F8FAFC;--text-dim:#94A3B8;
+    --border:rgba(148,163,184,0.12);
+    --danger:#EF4444;--success:#22C55E;
+    --radius:16px;--shadow:0 10px 30px rgba(0,0,0,0.35);
+    --green:#22C55E;--gold:#F59E0B;
+  }
+  [data-theme="light"]{
+    --bg:#F1F5F9;--card:#FFFFFF;--card-2:#F8FAFC;
+    --primary:#3B82F6;--primary-dark:#2563EB;
+    --text:#0F172A;--text-dim:#64748B;
+    --border:rgba(15,23,42,0.08);--shadow:0 10px 30px rgba(15,23,42,0.08);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;transition:background .4s ease,color .4s ease;}
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+
+  /* LOADING */
+  #loading-screen{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 40%,#1E293B 0%,#0F172A 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;transition:opacity .6s ease,visibility .6s ease;}
+  #loading-screen.hide{opacity:0;visibility:hidden;}
+  .loading-logo{font-size:2.2rem;font-weight:700;letter-spacing:1px;background:linear-gradient(135deg,#60A5FA,#3B82F6,#818CF8);-webkit-background-clip:text;background-clip:text;color:transparent;animation:scaleIn 1s ease forwards;opacity:0;}
+  .loading-sub{color:var(--text-dim);font-size:.85rem;letter-spacing:3px;text-transform:uppercase;animation:fadeIn 1s ease .3s forwards;opacity:0;}
+  .loading-bar-track{width:220px;height:3px;background:rgba(148,163,184,0.15);border-radius:10px;overflow:hidden;animation:fadeIn 1s ease .5s forwards;opacity:0;}
+  .loading-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#3B82F6,#818CF8);border-radius:10px;animation:loadProgress 2.2s ease forwards;}
+  @keyframes loadProgress{from{width:0%}to{width:100%}}
+  @keyframes scaleIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+  @keyframes fadeIn{to{opacity:1}}
+
+  /* APP */
+  #app{display:none;min-height:100vh;}
+  #app.show{display:block;animation:fadeIn .6s ease;}
+
+  /* TOPBAR */
+  .topbar{position:fixed;top:0;left:0;right:0;height:64px;z-index:500;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(15,23,42,0.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border);}
+  [data-theme="light"] .topbar{background:rgba(255,255,255,0.7);}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;letter-spacing:.3px;}
+  .brand-dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#3B82F6,#818CF8);box-shadow:0 0 12px #3B82F6;}
+  .hamburger{width:42px;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:.3s;}
+  .hamburger:hover{border-color:var(--primary);}
+  .hamburger span{position:absolute;width:18px;height:2px;background:var(--text);border-radius:2px;transition:.35s cubic-bezier(.4,0,.2,1);}
+  .hamburger span:nth-child(1){transform:translateY(-6px);}
+  .hamburger span:nth-child(3){transform:translateY(6px);}
+  .hamburger.open span:nth-child(1){transform:rotate(45deg);}
+  .hamburger.open span:nth-child(2){opacity:0;}
+  .hamburger.open span:nth-child(3){transform:rotate(-45deg);}
+
+  /* SIDE MENU */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;opacity:0;visibility:hidden;transition:.3s;}
+  .overlay.show{opacity:1;visibility:visible;}
+  .side-menu{position:fixed;top:0;right:0;height:100%;width:280px;max-width:80vw;background:var(--card);z-index:700;transform:translateX(100%);transition:transform .4s cubic-bezier(.4,0,.2,1);padding:90px 24px 24px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:6px;overflow-y:auto;}
+  .side-menu.show{transform:translateX(0);}
+  .menu-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;color:var(--text-dim);cursor:pointer;transition:.25s;font-size:.95rem;}
+  .menu-item:hover{background:var(--card-2);color:var(--text);}
+  .menu-item.active{background:rgba(59,130,246,0.15);color:var(--primary);}
+  .menu-icon{font-size:1.1rem;width:24px;text-align:center;}
+  .menu-divider{height:1px;background:var(--border);margin:8px 0;}
+
+  /* PAGES */
+  .page{display:none;padding:90px 20px 60px;max-width:1100px;margin:0 auto;animation:slideUp .5s ease;}
+  .page.active{display:block;}
+  @keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+  .page-title{font-size:1.8rem;font-weight:700;margin-bottom:4px;}
+  .page-sub{color:var(--text-dim);font-size:.95rem;margin-bottom:28px;}
+
+  /* STATS GRID */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:32px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:.3s;}
+  .stat-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--primary);}
+  .stat-num{font-size:1.8rem;font-weight:700;color:var(--primary);}
+  .stat-label{color:var(--text-dim);font-size:.8rem;margin-top:4px;}
+  .section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+
+  /* BUTTONS */
+  .btn{border:none;border-radius:12px;padding:12px 22px;font-size:.9rem;font-weight:600;cursor:pointer;transition:.25s;position:relative;overflow:hidden;}
+  .btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;}
+  .btn-primary:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 8px 20px rgba(59,130,246,0.35);}
+  .btn-ghost{background:var(--card-2);color:var(--text);border:1px solid var(--border);}
+  .btn-ghost:hover{border-color:var(--primary);color:var(--primary);}
+  .btn-danger{background:rgba(239,68,68,0.12);color:var(--danger);border:1px solid rgba(239,68,68,0.3);}
+  .btn-danger:hover{background:var(--danger);color:#fff;}
+  .btn-success{background:linear-gradient(135deg,#22C55E,#16A34A);color:#fff;}
+  .btn-success:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 8px 20px rgba(34,197,94,0.35);}
+  .btn-gold{background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;}
+  .btn-gold:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 8px 20px rgba(245,158,11,0.35);}
+  .btn-sm{padding:8px 14px;font-size:.8rem;border-radius:9px;}
+  .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,0.5);transform:scale(0);animation:ripple .6s linear;}
+  @keyframes ripple{to{transform:scale(4);opacity:0;}}
+
+  /* FORM */
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:.82rem;color:var(--text-dim);margin-bottom:8px;font-weight:600;}
+  .field input[type="text"],.field input[type="password"],.field input[type="tel"],.field select,.field textarea{width:100%;background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-size:.92rem;font-family:inherit;transition:.25s;}
+  .field textarea{resize:vertical;min-height:120px;line-height:1.6;}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(59,130,246,0.15);}
+  .counter-row{display:flex;justify-content:space-between;color:var(--text-dim);font-size:.78rem;margin-top:6px;}
+  .mood-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .mood-chip{padding:9px 14px;border-radius:30px;border:1px solid var(--border);background:var(--card-2);cursor:pointer;font-size:.85rem;transition:.25s;}
+  .mood-chip.selected{border-color:var(--primary);background:rgba(59,130,246,0.15);}
+
+  /* STORY CARDS */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;}
+  .toolbar input,.toolbar select{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-size:.85rem;}
+  .stories-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+  .story-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;cursor:pointer;transition:.3s;display:flex;flex-direction:column;gap:10px;}
+  .story-card:hover{transform:translateY(-4px);border-color:var(--primary);box-shadow:var(--shadow);}
+  .story-cat{font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--primary);font-weight:700;}
+  .story-title{font-size:1.05rem;font-weight:700;}
+  .story-excerpt{color:var(--text-dim);font-size:.85rem;line-height:1.5;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .story-meta{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:var(--text-dim);}
+  .story-actions{display:flex;gap:8px;margin-top:6px;}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--text-dim);}
+  .empty-state .emoji{font-size:2.4rem;margin-bottom:10px;}
+
+  /* CHAT */
+  .chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 230px);min-height:400px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+  .chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;}
+  .bubble{max-width:75%;padding:12px 16px;border-radius:16px;font-size:.9rem;line-height:1.55;animation:bubbleIn .35s ease;}
+  @keyframes bubbleIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .bubble.ai{align-self:flex-start;background:var(--card-2);border:1px solid var(--border);border-bottom-left-radius:4px;}
+  .bubble.user{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-bottom-right-radius:4px;}
+  .typing{display:flex;gap:4px;padding:14px 16px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--text-dim);animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+  .chat-input-row{display:flex;gap:10px;padding:16px;border-top:1px solid var(--border);}
+  .chat-input-row input{flex:1;background:var(--card-2);border:1px solid var(--border);border-radius:30px;padding:13px 18px;color:var(--text);font-size:.9rem;}
+  .chat-input-row input:focus{outline:none;border-color:var(--primary);}
+  .send-btn{width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.25s;flex-shrink:0;}
+  .send-btn:hover{transform:scale(1.08);}
+  .send-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .ai-badge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);padding:10px 16px;border-radius:12px;font-size:.82rem;color:var(--text-dim);margin-bottom:14px;}
+  .ai-badge .ai-dot{width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0;box-shadow:0 0 8px var(--success);}
+  .ai-badge strong{color:var(--text);}
+
+  /* OWNER PAGE */
+  .owner-hero{background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(129,140,248,0.1));border:1px solid rgba(59,130,246,0.25);border-radius:var(--radius);padding:30px;margin-bottom:20px;text-align:center;}
+  .owner-avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#3B82F6,#818CF8);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 14px;box-shadow:0 0 24px rgba(59,130,246,0.4);}
+  .owner-name{font-size:1.5rem;font-weight:700;margin-bottom:4px;}
+  .owner-tag{color:var(--primary);font-size:.85rem;font-weight:600;margin-bottom:12px;}
+  .owner-quote{color:var(--text-dim);font-size:.88rem;font-style:italic;line-height:1.6;border-left:3px solid var(--primary);padding-left:14px;text-align:left;margin-top:14px;}
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:20px;}
+  .info-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+  .info-card h4{font-size:.8rem;text-transform:uppercase;letter-spacing:1px;color:var(--primary);margin-bottom:14px;font-weight:700;}
+  .info-row{display:flex;gap:10px;margin-bottom:10px;font-size:.88rem;line-height:1.5;}
+  .info-icon{font-size:1rem;flex-shrink:0;margin-top:1px;}
+  .info-val{color:var(--text-dim);}
+  .info-val strong{color:var(--text);}
+  .tag-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+  .tag{padding:5px 12px;border-radius:20px;font-size:.75rem;font-weight:600;}
+  .tag-blue{background:rgba(59,130,246,0.15);color:var(--primary);border:1px solid rgba(59,130,246,0.3);}
+  .tag-green{background:rgba(34,197,94,0.12);color:#22C55E;border:1px solid rgba(34,197,94,0.3);}
+  .tag-red{background:rgba(239,68,68,0.1);color:#EF4444;border:1px solid rgba(239,68,68,0.25);}
+  .tag-gold{background:rgba(245,158,11,0.12);color:#F59E0B;border:1px solid rgba(245,158,11,0.3);}
+  .journey-list{list-style:none;display:flex;flex-direction:column;gap:10px;}
+  .journey-list li{display:flex;gap:10px;font-size:.88rem;color:var(--text-dim);line-height:1.5;}
+  .journey-list li::before{content:'→';color:var(--primary);flex-shrink:0;font-weight:700;}
+
+  /* BUY PAGE */
+  .buy-hero{background:linear-gradient(135deg,rgba(245,158,11,0.12),rgba(251,191,36,0.06));border:1px solid rgba(245,158,11,0.25);border-radius:var(--radius);padding:28px;margin-bottom:24px;text-align:center;}
+  .buy-hero-title{font-size:1.6rem;font-weight:700;margin-bottom:6px;}
+  .buy-hero-sub{color:var(--text-dim);font-size:.9rem;line-height:1.6;}
+  .service-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-bottom:28px;}
+  .service-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:.3s;text-align:center;}
+  .service-card:hover{transform:translateY(-4px);border-color:var(--gold);box-shadow:0 10px 30px rgba(245,158,11,0.15);}
+  .service-icon{font-size:2rem;margin-bottom:10px;}
+  .service-name{font-weight:700;margin-bottom:6px;}
+  .service-desc{color:var(--text-dim);font-size:.82rem;line-height:1.5;}
+  .buy-form-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;}
+  .buy-form-title{font-size:1.1rem;font-weight:700;margin-bottom:6px;}
+  .buy-form-sub{color:var(--text-dim);font-size:.85rem;margin-bottom:20px;line-height:1.5;}
+  .wa-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none;border-radius:14px;padding:14px 24px;font-size:1rem;font-weight:700;cursor:pointer;transition:.25s;width:100%;margin-top:6px;}
+  .wa-btn:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,211,102,0.35);}
+
+  /* SETTINGS */
+  .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);}
+  .toggle-row:last-child{border-bottom:none;}
+  .switch{position:relative;width:46px;height:26px;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:var(--card-2);border:1px solid var(--border);border-radius:30px;cursor:pointer;transition:.3s;}
+  .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:var(--text-dim);border-radius:50%;transition:.3s;}
+  input:checked + .slider{background:var(--primary);}
+  input:checked + .slider:before{transform:translateX(20px);background:#fff;}
+  .api-note{background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.18);border-radius:10px;padding:12px 14px;font-size:.8rem;color:var(--text-dim);margin-top:10px;line-height:1.6;}
+  .api-note strong{color:var(--primary);}
+
+  /* CHART */
+  canvas{width:100%;max-width:100%;}
+
+  /* TOAST */
+  #toast-box{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9000;display:flex;flex-direction:column;gap:10px;align-items:center;}
+  .toast{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:.85rem;box-shadow:var(--shadow);animation:toastIn .35s ease,toastOut .35s ease 2.4s forwards;display:flex;align-items:center;gap:8px;}
+  .toast.success{border-color:rgba(34,197,94,.4);}
+  .toast.error{border-color:rgba(239,68,68,.4);}
+  @keyframes toastIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes toastOut{to{opacity:0;transform:translateY(-10px);}}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:8000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:.25s;padding:20px;}
+  .modal-overlay.show{opacity:1;visibility:visible;}
+  .modal-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:26px;max-width:380px;width:100%;transform:scale(.92);transition:.25s;}
+  .modal-overlay.show .modal-box{transform:scale(1);}
+  .modal-box h3{margin-bottom:10px;}
+  .modal-box p{color:var(--text-dim);font-size:.88rem;margin-bottom:20px;line-height:1.5;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+  .read-modal .modal-box{max-width:600px;max-height:80vh;overflow-y:auto;text-align:left;}
+  .read-modal .story-body{white-space:pre-wrap;line-height:1.75;font-size:.95rem;color:var(--text);margin-top:14px;}
+
+  .watermark{position:fixed;bottom:10px;right:14px;font-size:.7rem;color:var(--text-dim);opacity:.5;z-index:100;letter-spacing:.5px;}
+
+  @media(max-width:640px){
+    .chat-wrap{height:calc(100vh - 280px);}
+    .stories-grid,.service-grid,.info-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body data-theme="dark">
+
+<div id="loading-screen">
+  <div class="loading-logo">RUANG CERITA MU</div>
+  <div class="loading-sub">Tempat aman untuk bercerita</div>
+  <div class="loading-bar-track"><div class="loading-bar-fill"></div></div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="brand"><span class="brand-dot"></span> Ruang Cerita Mu</div>
+    <div class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <div class="side-menu" id="sideMenu">
+    <div class="menu-item active" data-page="dashboard"><span class="menu-icon">⌂</span> Dashboard</div>
+    <div class="menu-item" data-page="write"><span class="menu-icon">✎</span> Tulis Cerita</div>
+    <div class="menu-item" data-page="stories"><span class="menu-icon">📚</span> Cerita Saya</div>
+    <div class="menu-item" data-page="chat"><span class="menu-icon">💬</span> AI Chat</div>
+    <div class="menu-item" data-page="stats"><span class="menu-icon">📊</span> Statistik</div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-page="owner"><span class="menu-icon">👤</span> Owner</div>
+    <div class="menu-item" data-page="buy"><span class="menu-icon">🛒</span> Buy Website</div>
+    <div class="menu-divider"></div>
+    <div class="menu-item" data-page="settings"><span class="menu-icon">⚙</span> Pengaturan</div>
+    <div class="menu-item" data-page="about"><span class="menu-icon">ℹ</span> Tentang</div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-title" id="greetingText">Halo, Selamat Datang</div>
+    <div class="page-sub">Apa yang ingin kamu ceritakan hari ini?</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-num" id="dashStoryCount">0</div><div class="stat-label">Jumlah Cerita</div></div>
+      <div class="stat-card"><div class="stat-num" id="dashChatCount">0</div><div class="stat-label">Chat AI</div></div>
+      <div class="stat-card"><div class="stat-num" id="dashWordCount">0</div><div class="stat-label">Total Kata Ditulis</div></div>
+      <div class="stat-card"><div class="stat-num" id="dashActiveDays">0</div><div class="stat-label">Hari Aktif</div></div>
+    </div>
+    <div class="section-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3>Cerita Terbaru</h3>
+        <span class="btn btn-ghost btn-sm" id="dashWriteBtn">+ Tulis Baru</span>
+      </div>
+      <div class="stories-grid" id="dashRecentStories"></div>
+    </div>
+  </div>
+
+  <!-- WRITE -->
+  <div class="page" id="page-write">
+    <div class="page-title">Tulis Cerita</div>
+    <div class="page-sub">Tuangkan apa yang kamu rasakan, semua tersimpan aman di perangkatmu.</div>
+    <div class="section-card">
+      <input type="hidden" id="editId">
+      <div class="field"><label>Judul Cerita</label><input type="text" id="storyTitle" placeholder="Beri judul untuk ceritamu..."></div>
+      <div class="field"><label>Kategori</label>
+        <select id="storyCategory">
+          <option>Kehidupan</option><option>Sekolah</option><option>Keluarga</option>
+          <option>Pertemanan</option><option>Cinta</option><option>Karir</option><option>Lainnya</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Bagaimana perasaanmu?</label>
+        <div class="mood-row" id="moodRow">
+          <div class="mood-chip" data-mood="😊 Senang">😊 Senang</div>
+          <div class="mood-chip" data-mood="😔 Sedih">😔 Sedih</div>
+          <div class="mood-chip" data-mood="😡 Marah">😡 Marah</div>
+          <div class="mood-chip" data-mood="😰 Cemas">😰 Cemas</div>
+          <div class="mood-chip" data-mood="😴 Lelah">😴 Lelah</div>
+          <div class="mood-chip" data-mood="😍 Bahagia">😍 Bahagia</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Isi Cerita / Curhat</label>
+        <textarea id="storyContent" placeholder="Tulis apa saja yang ingin kamu ceritakan..."></textarea>
+        <div class="counter-row"><span id="wordCounter">0 kata</span><span id="charCounter">0 karakter</span></div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-primary" id="saveStoryBtn">Simpan Cerita</button>
+        <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;">Batal Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORIES -->
+  <div class="page" id="page-stories">
+    <div class="page-title">Cerita Saya</div>
+    <div class="page-sub">Semua jejak ceritamu, tersimpan rapi.</div>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 Cari cerita...">
+      <select id="filterCategory">
+        <option value="">Semua Kategori</option>
+        <option>Kehidupan</option><option>Sekolah</option><option>Keluarga</option>
+        <option>Pertemanan</option><option>Cinta</option><option>Karir</option><option>Lainnya</option>
+      </select>
+      <select id="sortStories">
+        <option value="newest">Terbaru</option>
+        <option value="oldest">Terlama</option>
+        <option value="az">Judul A-Z</option>
+      </select>
+    </div>
+    <div class="stories-grid" id="storiesGrid"></div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="page" id="page-chat">
+    <div class="page-title">AI Chat</div>
+    <div class="page-sub">Ngobrol santai dengan sahabat virtualmu.</div>
+    <div class="ai-badge" id="aiBadge">
+      <span class="ai-dot"></span>
+      <span>Terhubung ke <strong id="aiBadgeLabel">Groq</strong> · Ganti di <span style="color:var(--primary);cursor:pointer;" id="goToSettingsInChat">Pengaturan</span></span>
+    </div>
+    <div class="chat-wrap">
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Ketik pesanmu...">
+        <button class="send-btn" id="sendChatBtn">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="page" id="page-stats">
+    <div class="page-title">Statistik</div>
+    <div class="page-sub">Lihat perjalanan ceritamu dalam angka.</div>
+    <div class="section-card">
+      <h3 style="margin-bottom:16px;">Cerita per Hari (7 hari terakhir)</h3>
+      <canvas id="chartStories" height="160"></canvas>
+    </div>
+    <div class="section-card">
+      <h3 style="margin-bottom:16px;">Aktivitas Mood</h3>
+      <canvas id="chartMood" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- OWNER -->
+  <div class="page" id="page-owner">
+    <div class="page-title">Owner</div>
+    <div class="page-sub">Mengenal sang kreator di balik Ruang Cerita AI.</div>
+
+    <div class="owner-hero">
+      <div class="owner-avatar">👨‍💻</div>
+      <div class="owner-name">Azka Dhavin Adhiyastha</div>
+      <div class="owner-tag">🚀 Pelajar · Future Software Engineer · Self-taught Developer</div>
+      <div class="owner-quote">
+        "Terus belajar, karena programmer hebat tidak lahir dalam satu hari."<br>
+        "Kesalahan dalam coding adalah bagian dari proses belajar."<br>
+        "Langkah kecil hari ini bisa menjadi masa depan yang besar nanti."<br><br>
+        <strong>Never Stop Learning 🚀</strong>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <h4>📋 Identitas Diri</h4>
+        <div class="info-row"><span class="info-icon">👤</span><span class="info-val"><strong>Azka Dhavin Adhiyastha</strong></span></div>
+        <div class="info-row"><span class="info-icon">🎂</span><span class="info-val">14 Tahun · 11 November 2012</span></div>
+        <div class="info-row"><span class="info-icon">📍</span><span class="info-val">Kalibaru Barat No.49, RT 11 RW 7, Cilincing, Jakarta Utara</span></div>
+        <div class="info-row"><span class="info-icon">🏫</span><span class="info-val">ALUMNI SDN Lagoa 01 Pagi — Kelas 6C</span></div>
+        <div class="info-row"><span class="info-icon">💻</span><span class="info-val">Belajar coding mandiri via Studio Code di HP</span></div>
+      </div>
+
+      <div class="info-card">
+        <h4>Kepribadian & Hobi</h4>
+        <div class="tag-wrap" style="margin-bottom:14px;">
+          <span class="tag tag-blue">Kreatif</span>
+          <span class="tag tag-blue">Penasaran</span>
+          <span class="tag tag-blue">Mandiri</span>
+          <span class="tag tag-blue">Pantang Menyerah</span>
+          <span class="tag tag-blue">Suka Eksperimen</span>
+        </div>
+        <h4 style="margin-bottom:10px;">Hobi</h4>
+        <div class="tag-wrap">
+          <span class="tag tag-green">Coding</span>
+          <span class="tag tag-green">Bermain Game</span>
+          <span class="tag tag-green">Eksplorasi Teknologi</span>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h4>Mata Pelajaran</h4>
+        <p style="font-size:.8rem;color:var(--text-dim);margin-bottom:8px;">Favorit</p>
+        <div class="tag-wrap" style="margin-bottom:14px;">
+          <span class="tag tag-green">IPA</span>
+          <span class="tag tag-green">IPS</span>
+          <span class="tag tag-green">Bahasa Indonesia</span>
+          <span class="tag tag-green">PJOK</span>
+        </div>
+        <p style="font-size:.8rem;color:var(--text-dim);margin-bottom:8px;">Kurang Disukai</p>
+        <div class="tag-wrap">
+          <span class="tag tag-red">English</span>
+          <span class="tag tag-red">PLBJ</span>
+          <span class="tag tag-red">Seni Rupa</span>
+          <span class="tag tag-red">PPKN</span>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h4>Cita-cita</h4>
+        <div class="tag-wrap" style="margin-bottom:14px;">
+          <span class="tag tag-gold">Software Engineer</span>
+          <span class="tag tag-gold">Web Developer Pro</span>
+          <span class="tag tag-gold">Tech Company</span>
+        </div>
+        <p style="font-size:.85rem;color:var(--text-dim);line-height:1.6;">Ingin bekerja di perusahaan teknologi besar dan membuat teknologi yang bermanfaat bagi banyak orang.</p>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h4 style="font-size:.8rem;text-transform:uppercase;letter-spacing:1px;color:var(--primary);margin-bottom:16px;font-weight:700;">🛤️ Perjalanan Belajar Coding</h4>
+      <ul class="journey-list">
+        <li>Dimulai dari rasa penasaran bagaimana sebuah website dibuat</li>
+        <li>Belajar mandiri membuat halaman website dengan HTML, CSS, dan JavaScript</li>
+        <li>Belajar menggunakan HP dengan aplikasi Studio Code dari PlayStore</li>
+        <li>Bereksperimen membuat animasi website, halaman interaktif, dan tampilan futuristik</li>
+        <li>Membuat fitur website yang bisa digunakan banyak pengunjung</li>
+        <li>Memandang error sebagai bagian dari proses, bukan kegagalan</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- BUY -->
+  <div class="page" id="page-buy">
+    <div class="page-title">Buy Website 🛒</div>
+    <div class="page-sub">Pesan website impianmu, dibuat langsung oleh Azka.</div>
+
+    <div class="buy-hero">
+      <div class="buy-hero-title">Jasa Pembuatan Website</div>
+      <div class="buy-hero-sub">Website personal, hadiah untuk orang spesial, portofolio, dan lain-lain.<br>Dibuat dengan penuh kreativitas dan cinta oleh <strong>Azka Dhavin</strong>.</div>
+    </div>
+
+    <div class="service-grid">
+      <div class="service-card">
+        <div class="service-icon">💑</div>
+        <div class="service-name">Website Pacar</div>
+        <div class="service-desc">Hadiah romantis berupa website personal untuk pasanganmu. Penuh cinta dan kesan tak terlupakan.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">👫</div>
+        <div class="service-name">Website Sahabat / Teman</div>
+        <div class="service-desc">Persembahan spesial untuk sahabat tercinta. Berisi kenangan, foto, dan pesan dari hati.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">👨‍👩‍👧</div>
+        <div class="service-name">Website Keluarga</div>
+        <div class="service-desc">Abadikan momen keluarga dalam sebuah website yang hangat dan personal.</div>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🌐</div>
+        <div class="service-name">Website Custom</div>
+        <div class="service-desc">Punya ide website lain? Ceritakan konsepmu dan Azka akan mewujudkannya!</div>
+      </div>
+    </div>
+
+    <div class="buy-form-section">
+      <div class="buy-form-title">📋 Formulir Pemesanan</div>
+      <div class="buy-form-sub">Isi formulir di bawah ini, lalu klik <strong>Kirim via WhatsApp</strong> — pesananmu akan langsung terkirim ke Azka!</div>
+
+      <div class="field"><label>Nama Lengkap Kamu</label><input type="text" id="buyName" placeholder="Contoh: Budi Santoso"></div>
+      <div class="field"><label>Tanggal Pesan</label><input type="text" id="buyDate" placeholder="Contoh: 20 Juni 2025"></div>
+      <div class="field"><label>Jenis Website</label>
+        <select id="buyType">
+          <option value="">— Pilih Jenis Website —</option>
+          <option>Website Pacar / Pasangan</option>
+          <option>Website Sahabat / Teman</option>
+          <option>Website Keluarga</option>
+          <option>Website Portofolio</option>
+          <option>Website Custom / Lainnya</option>
+        </select>
+      </div>
+      <div class="field"><label>Untuk Siapa Website Ini?</label><input type="text" id="buyTarget" placeholder="Contoh: untuk pacar saya, namanya Rina"></div>
+      <div class="field"><label>Penjelasan Website</label><textarea id="buyDesc" placeholder="Ceritakan detail websitenya: warna, fitur, konten, tema, suasana yang diinginkan, dll..."></textarea></div>
+      <div class="field"><label>Nomor WhatsApp Kamu (untuk konfirmasi)</label><input type="tel" id="buyPhone" placeholder="Contoh: 08123456789"></div>
+      <div class="field"><label>Referensi / Contoh (opsional)</label><input type="text" id="buyRef" placeholder="Link atau deskripsi website yang kamu suka (boleh kosong)"></div>
+
+      <button class="wa-btn" id="sendOrderBtn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Kirim Pesanan via WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="page-title">Pengaturan</div>
+    <div class="page-sub">Sesuaikan Ruang Cerita AI sesuai keinginanmu.</div>
+    <div class="section-card">
+      <h3 style="margin-bottom:14px;">Profil</h3>
+      <div class="field"><label>Nama Pengguna</label><input type="text" id="userNameInput" placeholder="Masukkan namamu"></div>
+      <button class="btn btn-primary btn-sm" id="saveNameBtn">Simpan Nama</button>
+    </div>
+    <div class="section-card">
+      <h3 style="margin-bottom:6px;">Koneksi AI</h3>
+      <p style="color:var(--text-dim);font-size:.85rem;margin-bottom:16px;line-height:1.5;">
+        Secara default menggunakan <strong style="color:var(--text);">Groq</strong> yang sudah terhubung. Kamu bisa mengganti ke penyedia AI lain dengan memasukkan API Key-mu sendiri.
+      </p>
+      <div class="field"><label>Penyedia AI</label>
+        <select id="aiProvider">
+          <option value="groq">Groq (Default)</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Google Gemini</option>
+        </select>
+      </div>
+      <div class="field" id="apiKeyField">
+        <label>API Key <span id="apiKeyNote" style="color:var(--primary);font-size:.75rem;font-weight:400;"></span></label>
+        <input type="password" id="apiKeyInput" placeholder="Masukkan API Key-mu...">
+      </div>
+      <div class="api-note" id="defaultKeyNote">
+        <strong>🔑 Groq sudah terhubung otomatis.</strong> Kamu tidak perlu memasukkan API Key apa pun untuk mulai menggunakan AI Chat. Kosongkan field di atas agar tetap menggunakan key default.
+      </div>
+      <button class="btn btn-primary btn-sm" style="margin-top:14px;" id="saveApiKeyBtn">Simpan Pengaturan AI</button>
+    </div>
+    <div class="section-card">
+      <h3 style="margin-bottom:6px;">Tampilan</h3>
+      <div class="toggle-row">
+        <span>Dark Mode</span>
+        <label class="switch"><input type="checkbox" id="darkModeToggle" checked><span class="slider"></span></label>
+      </div>
+    </div>
+    <div class="section-card">
+      <h3 style="margin-bottom:14px;">Data</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" id="exportBtn">Export Data (JSON)</button>
+        <button class="btn btn-ghost btn-sm" id="importBtn">Import Data (JSON)</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;">
+        <button class="btn btn-danger btn-sm" id="deleteAllBtn">Hapus Semua Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="page" id="page-about">
+    <div class="page-title">Tentang</div>
+    <div class="page-sub">Mengenal Ruang Cerita AI lebih dekat.</div>
+    <div class="section-card">
+      <p style="line-height:1.7;color:var(--text-dim);font-size:.92rem;">
+        <strong style="color:var(--text);">Ruang Cerita AI</strong> adalah ruang pribadi digital tempat kamu bisa menuliskan cerita, keluh kesah, dan catatan harian dengan aman. Seluruh data tersimpan langsung di perangkatmu (LocalStorage), tidak ada server yang menyimpan ceritamu.<br><br>
+        Ditemani <strong style="color:var(--text);">Groq AI</strong> sebagai sahabat virtual default yang siap mendengarkan kapan saja. Dibuat oleh <strong style="color:var(--primary);">Azka Dhavin Adhiyastha</strong> — pelajar 14 tahun yang belajar coding secara mandiri dari HP.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="watermark">By Azka</div>
+<div id="toast-box"></div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <h3 id="confirmTitle">Konfirmasi</h3>
+    <p id="confirmText">Apakah kamu yakin?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" id="confirmCancel">Batal</button>
+      <button class="btn btn-danger btn-sm" id="confirmOk">Ya, Lanjutkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- READ STORY MODAL -->
+<div class="modal-overlay read-modal" id="readModal">
+  <div class="modal-box">
+    <div class="story-cat" id="readCat"></div>
+    <h2 id="readTitle" style="margin:8px 0;"></h2>
+    <div style="display:flex;justify-content:space-between;color:var(--text-dim);font-size:.78rem;">
+      <span id="readDate"></span><span id="readMood"></span>
+    </div>
+    <div class="story-body" id="readBody"></div>
+    <div class="modal-actions" style="margin-top:20px;">
+      <button class="btn btn-ghost btn-sm" id="readCloseBtn">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* === GROQ DEFAULT === */
+  const GROQ_DEFAULT_KEY = 'YOUR_API_KEY_HERE';
+  const GROQ_API_URL     = 'https://api.groq.com/openai/v1/chat/completions';
+  const GROQ_MODEL       = 'llama-3.1-8b-instant';
+
+  /* === WA ORDER === */
+  const WA_NUMBER = '6285711667742';
+
+  /* === UTIL === */
+  const $ = (s,c=document)=>c.querySelector(s);
+  const $$ = (s,c=document)=>Array.from(c.querySelectorAll(s));
+  function escapeHTML(str){ const d=document.createElement('div');d.textContent=str==null?'':String(str);return d.innerHTML; }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+  function todayKey(){ return new Date().toISOString().slice(0,10); }
+  function formatDate(iso){ const d=new Date(iso);return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}); }
+  function toast(msg,type='success'){
+    const box=$('#toast-box');
+    const el=document.createElement('div');
+    el.className='toast '+type;
+    el.textContent=(type==='success'?'✓ ':'✕ ')+msg;
+    box.appendChild(el);
+    setTimeout(()=>el.remove(),2800);
+  }
+
+  /* === STORAGE === */
+  const DB_KEY='rca_stories', SETTINGS_KEY='rca_settings', CHATLOG_KEY='rca_chatlog', ACTIVE_DAYS_KEY='rca_active_days';
+  function getStories(){ try{return JSON.parse(localStorage.getItem(DB_KEY))||[];}catch(e){return [];} }
+  function setStories(arr){ localStorage.setItem(DB_KEY,JSON.stringify(arr)); }
+  function getSettings(){
+    try{ return Object.assign({userName:'',theme:'dark',provider:'groq',apiKey:''}, JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}); }
+    catch(e){ return {userName:'',theme:'dark',provider:'groq',apiKey:''}; }
+  }
+  function setSettings(s){ localStorage.setItem(SETTINGS_KEY,JSON.stringify(s)); }
+  function getChatLog(){ try{return JSON.parse(localStorage.getItem(CHATLOG_KEY))||[];}catch(e){return [];} }
+  function setChatLog(arr){ localStorage.setItem(CHATLOG_KEY,JSON.stringify(arr)); }
+  function trackActiveDay(){
+    let days=JSON.parse(localStorage.getItem(ACTIVE_DAYS_KEY))||[];
+    const t=todayKey();
+    if(!days.includes(t)){ days.push(t); localStorage.setItem(ACTIVE_DAYS_KEY,JSON.stringify(days)); }
+    return days.length;
+  }
+
+  let settings=getSettings();
+
+  /* === LOADING === */
+  window.addEventListener('load',()=>{
+    setTimeout(()=>{ $('#loading-screen').classList.add('hide'); $('#app').classList.add('show'); init(); },2200);
+  });
+
+  /* === THEME === */
+  function applyTheme(){ document.body.setAttribute('data-theme',settings.theme); $('#darkModeToggle').checked=settings.theme==='dark'; }
+
+  /* === NAV === */
+  function setupNav(){
+    const hamburger=$('#hamburgerBtn'), sideMenu=$('#sideMenu'), overlay=$('#overlay');
+    function closeMenu(){ hamburger.classList.remove('open');sideMenu.classList.remove('show');overlay.classList.remove('show'); }
+    hamburger.addEventListener('click',()=>{ hamburger.classList.toggle('open');sideMenu.classList.toggle('show');overlay.classList.toggle('show'); });
+    overlay.addEventListener('click',closeMenu);
+    $$('.menu-item').forEach(item=>{
+      item.addEventListener('click',()=>{ $$('.menu-item').forEach(i=>i.classList.remove('active')); item.classList.add('active'); goToPage(item.dataset.page); closeMenu(); });
+    });
+  }
+
+  function goToPage(pageId){
+    $$('.page').forEach(p=>p.classList.remove('active'));
+    $('#page-'+pageId).classList.add('active');
+    if(pageId==='dashboard') renderDashboard();
+    if(pageId==='stories') renderStories();
+    if(pageId==='chat') renderChat();
+    if(pageId==='stats') renderStats();
+    if(pageId==='settings') renderSettingsPage();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  /* === RIPPLE === */
+  function attachRipple(){
+    document.addEventListener('click',e=>{
+      const btn=e.target.closest('.btn');
+      if(!btn) return;
+      const rect=btn.getBoundingClientRect();
+      const ripple=document.createElement('span');
+      ripple.className='ripple';
+      const size=Math.max(rect.width,rect.height);
+      ripple.style.width=ripple.style.height=size+'px';
+      ripple.style.left=(e.clientX-rect.left-size/2)+'px';
+      ripple.style.top=(e.clientY-rect.top-size/2)+'px';
+      btn.appendChild(ripple);
+      setTimeout(()=>ripple.remove(),650);
+    });
+  }
+
+  /* === DASHBOARD === */
+  function renderDashboard(){
+    const stories=getStories(), chatlog=getChatLog();
+    const totalWords=stories.reduce((sum,s)=>sum+(s.content.trim()?s.content.trim().split(/\s+/).length:0),0);
+    const activeDays=JSON.parse(localStorage.getItem(ACTIVE_DAYS_KEY))||[];
+    $('#dashStoryCount').textContent=stories.length;
+    $('#dashChatCount').textContent=chatlog.filter(m=>m.role==='user').length;
+    $('#dashWordCount').textContent=totalWords;
+    $('#dashActiveDays').textContent=activeDays.length;
+    $('#greetingText').textContent=settings.userName?`Halo, ${escapeHTML(settings.userName)}`:'Halo, Selamat Datang';
+    const recent=[...stories].sort((a,b)=>b.createdAt-a.createdAt).slice(0,3);
+    const grid=$('#dashRecentStories');
+    grid.innerHTML='';
+    if(recent.length===0){ grid.innerHTML='<div class="empty-state" style="grid-column:1/-1;"><div class="emoji">📝</div>Belum ada cerita. Mulai menulis sekarang!</div>'; return; }
+    recent.forEach(s=>grid.appendChild(buildStoryCard(s)));
+  }
+
+  /* === WRITE === */
+  let selectedMood='';
+  function setupWritePage(){
+    $$('.mood-chip').forEach(chip=>{ chip.addEventListener('click',()=>{ $$('.mood-chip').forEach(c=>c.classList.remove('selected')); chip.classList.add('selected'); selectedMood=chip.dataset.mood; }); });
+    const contentArea=$('#storyContent');
+    contentArea.addEventListener('input',()=>{
+      const text=contentArea.value, words=text.trim()?text.trim().split(/\s+/).length:0;
+      $('#wordCounter').textContent=words+' kata';
+      $('#charCounter').textContent=text.length+' karakter';
+      autoSaveDraft();
+    });
+    $('#storyTitle').addEventListener('input',autoSaveDraft);
+    $('#dashWriteBtn').addEventListener('click',()=>{ $$('.menu-item').forEach(i=>i.classList.remove('active')); $('.menu-item[data-page="write"]').classList.add('active'); goToPage('write'); });
+    $('#saveStoryBtn').addEventListener('click',saveStory);
+    $('#cancelEditBtn').addEventListener('click',resetWriteForm);
+    loadDraft();
+  }
+  function autoSaveDraft(){ localStorage.setItem('rca_draft',JSON.stringify({title:$('#storyTitle').value,content:$('#storyContent').value,category:$('#storyCategory').value,mood:selectedMood})); }
+  function loadDraft(){
+    try{
+      const d=JSON.parse(localStorage.getItem('rca_draft'));
+      if(d&&!$('#editId').value){ $('#storyTitle').value=d.title||''; $('#storyContent').value=d.content||''; $('#storyCategory').value=d.category||'Kehidupan'; if(d.mood){ selectedMood=d.mood; $$('.mood-chip').forEach(c=>{if(c.dataset.mood===d.mood)c.classList.add('selected');}); } $('#storyContent').dispatchEvent(new Event('input')); }
+    }catch(e){}
+  }
+  function resetWriteForm(){
+    $('#editId').value='';$('#storyTitle').value='';$('#storyContent').value='';$('#storyCategory').value='Kehidupan';
+    $$('.mood-chip').forEach(c=>c.classList.remove('selected'));selectedMood='';
+    $('#cancelEditBtn').style.display='none';$('#saveStoryBtn').textContent='Simpan Cerita';
+    $('#storyContent').dispatchEvent(new Event('input'));localStorage.removeItem('rca_draft');
+  }
+  function saveStory(){
+    const title=$('#storyTitle').value.trim(), content=$('#storyContent').value.trim(), category=$('#storyCategory').value, editId=$('#editId').value;
+    if(!title){toast('Judul cerita tidak boleh kosong','error');return;}
+    if(!content){toast('Isi cerita tidak boleh kosong','error');return;}
+    let stories=getStories();
+    if(editId){ stories=stories.map(s=>s.id===editId?{...s,title,content,category,mood:selectedMood,updatedAt:Date.now()}:s); toast('Cerita berhasil diperbarui'); }
+    else{ stories.unshift({id:uid(),title,content,category,mood:selectedMood,createdAt:Date.now(),updatedAt:Date.now()}); toast('Cerita berhasil disimpan'); }
+    setStories(stories);trackActiveDay();localStorage.removeItem('rca_draft');resetWriteForm();
+    goToPage('stories');$$('.menu-item').forEach(i=>i.classList.remove('active'));$('.menu-item[data-page="stories"]').classList.add('active');
+  }
+
+  /* === STORIES LIST === */
+  function buildStoryCard(s){
+    const div=document.createElement('div');div.className='story-card';
+    div.innerHTML=`<div class="story-cat">${escapeHTML(s.category)} ${s.mood?'· '+escapeHTML(s.mood):''}</div><div class="story-title">${escapeHTML(s.title)}</div><div class="story-excerpt">${escapeHTML(s.content)}</div><div class="story-meta"><span>${formatDate(s.createdAt)}</span></div><div class="story-actions"><button class="btn btn-ghost btn-sm" data-action="read">Baca</button><button class="btn btn-ghost btn-sm" data-action="edit">Edit</button><button class="btn btn-danger btn-sm" data-action="delete">Hapus</button></div>`;
+    div.querySelector('[data-action="read"]').addEventListener('click',e=>{e.stopPropagation();openReadModal(s);});
+    div.querySelector('[data-action="edit"]').addEventListener('click',e=>{e.stopPropagation();editStory(s);});
+    div.querySelector('[data-action="delete"]').addEventListener('click',e=>{e.stopPropagation();confirmDeleteStory(s.id);});
+    div.addEventListener('click',()=>openReadModal(s));
+    return div;
+  }
+  function renderStories(){
+    const grid=$('#storiesGrid');let stories=getStories();
+    const q=$('#searchInput').value.trim().toLowerCase(), cat=$('#filterCategory').value, sort=$('#sortStories').value;
+    if(q) stories=stories.filter(s=>s.title.toLowerCase().includes(q)||s.content.toLowerCase().includes(q));
+    if(cat) stories=stories.filter(s=>s.category===cat);
+    if(sort==='newest') stories.sort((a,b)=>b.createdAt-a.createdAt);
+    if(sort==='oldest') stories.sort((a,b)=>a.createdAt-b.createdAt);
+    if(sort==='az') stories.sort((a,b)=>a.title.localeCompare(b.title));
+    grid.innerHTML='';
+    if(stories.length===0){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1;"><div class="emoji">📭</div>Tidak ada cerita ditemukan.</div>';return;}
+    stories.forEach(s=>grid.appendChild(buildStoryCard(s)));
+  }
+  function setupStoriesPage(){
+    $('#searchInput').addEventListener('input',renderStories);
+    $('#filterCategory').addEventListener('change',renderStories);
+    $('#sortStories').addEventListener('change',renderStories);
+  }
+  function editStory(s){
+    $('#editId').value=s.id;$('#storyTitle').value=s.title;$('#storyContent').value=s.content;$('#storyCategory').value=s.category;
+    selectedMood=s.mood||'';$$('.mood-chip').forEach(c=>c.classList.toggle('selected',c.dataset.mood===s.mood));
+    $('#storyContent').dispatchEvent(new Event('input'));
+    $('#cancelEditBtn').style.display='inline-block';$('#saveStoryBtn').textContent='Perbarui Cerita';
+    $$('.menu-item').forEach(i=>i.classList.remove('active'));$('.menu-item[data-page="write"]').classList.add('active');goToPage('write');
+  }
+  let pendingDeleteId=null;
+  function confirmDeleteStory(id){ pendingDeleteId=id;$('#confirmTitle').textContent='Hapus Cerita';$('#confirmText').textContent='Cerita yang dihapus tidak dapat dikembalikan. Lanjutkan?';showModal('#confirmModal'); }
+  function openReadModal(s){ $('#readCat').textContent=s.category+(s.mood?' · '+s.mood:'');$('#readTitle').textContent=s.title;$('#readDate').textContent=formatDate(s.createdAt);$('#readMood').textContent='';$('#readBody').textContent=s.content;showModal('#readModal'); }
+  function showModal(sel){ $(sel).classList.add('show'); }
+  function hideModal(sel){ $(sel).classList.remove('show'); }
+
+  /* === AI CHAT === */
+  const PROVIDER_LABELS={groq:'Groq',openrouter:'OpenRouter',openai:'OpenAI',gemini:'Google Gemini'};
+  function getActiveKey(){ return (settings.provider==='groq'&&!settings.apiKey)?GROQ_DEFAULT_KEY:settings.apiKey; }
+
+  function renderChat(){
+    settings=getSettings();
+    $('#aiBadgeLabel').textContent=PROVIDER_LABELS[settings.provider]||settings.provider;
+    const log=getChatLog(), box=$('#chatMessages');
+    box.innerHTML='';
+    if(log.length===0){ appendBubble('ai','Halo! Aku di sini untuk mendengarkan ceritamu. Apa yang sedang kamu rasakan hari ini? 🌙'); }
+    else { log.forEach(m=>appendBubble(m.role==='user'?'user':'ai',m.text,false)); }
+    box.scrollTop=box.scrollHeight;
+  }
+  function appendBubble(role,text,save=true){
+    const box=$('#chatMessages'),b=document.createElement('div');
+    b.className='bubble '+role;b.textContent=text;box.appendChild(b);box.scrollTop=box.scrollHeight;
+    if(save){ const log=getChatLog();log.push({role:role==='user'?'user':'assistant',text,ts:Date.now()});setChatLog(log); }
+  }
+  function showTyping(){ const box=$('#chatMessages'),t=document.createElement('div');t.className='bubble ai typing-wrap';t.id='typingIndicator';t.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';box.appendChild(t);box.scrollTop=box.scrollHeight; }
+  function hideTyping(){ const t=$('#typingIndicator');if(t)t.remove(); }
+
+  const SYSTEM_PROMPT="Kamu adalah sahabat virtual yang membantu pengguna menceritakan masalah hidupnya dengan penuh empati, sopan, tenang, dan bijaksana. Gunakan Bahasa Indonesia yang hangat dan natural.";
+
+  async function callAI(userText){
+    settings=getSettings();const activeKey=getActiveKey();
+    if(!activeKey){ hideTyping();appendBubble('ai','Sepertinya API Key belum diatur. Yuk atur dulu di Pengaturan.');return; }
+    const log=getChatLog().slice(-12).map(m=>({role:m.role,content:m.text}));
+    try{
+      if(settings.provider==='groq'){
+        const res=await fetch(GROQ_API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+activeKey},body:JSON.stringify({model:GROQ_MODEL,messages:[{role:'system',content:SYSTEM_PROMPT},...log]})});
+        const data=await res.json();if(data.error) throw new Error(data.error.message||'Groq error');
+        hideTyping();appendBubble('ai',data.choices?.[0]?.message?.content||'Maaf, aku belum bisa merespon.');
+      }else if(settings.provider==='openrouter'){
+        const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+activeKey},body:JSON.stringify({model:'openai/gpt-4o-mini',messages:[{role:'system',content:SYSTEM_PROMPT},...log]})});
+        const data=await res.json();if(data.error) throw new Error(data.error.message||'OpenRouter error');
+        hideTyping();appendBubble('ai',data.choices?.[0]?.message?.content||'Maaf, aku belum bisa merespon.');
+      }else if(settings.provider==='openai'){
+        const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+activeKey},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'system',content:SYSTEM_PROMPT},...log]})});
+        const data=await res.json();if(data.error) throw new Error(data.error.message||'OpenAI error');
+        hideTyping();appendBubble('ai',data.choices?.[0]?.message?.content||'Maaf, aku belum bisa merespon.');
+      }else if(settings.provider==='gemini'){
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${activeKey}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:SYSTEM_PROMPT}]},...log.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]}))]})});
+        const data=await res.json();if(data.error) throw new Error(data.error.message||'Gemini error');
+        hideTyping();appendBubble('ai',data.candidates?.[0]?.content?.parts?.[0]?.text||'Maaf, aku belum bisa merespon.');
+      }
+    }catch(err){ hideTyping();appendBubble('ai','Maaf, terjadi kendala: '+err.message);toast('Gagal terhubung ke AI','error'); }
+  }
+  function setupChatPage(){
+    $('#sendChatBtn').addEventListener('click',sendChat);
+    $('#chatInput').addEventListener('keypress',e=>{if(e.key==='Enter')sendChat();});
+    $('#goToSettingsInChat').addEventListener('click',()=>{ $$('.menu-item').forEach(i=>i.classList.remove('active'));$('.menu-item[data-page="settings"]').classList.add('active');goToPage('settings'); });
+  }
+  function sendChat(){
+    const input=$('#chatInput'),text=input.value.trim();if(!text)return;
+    appendBubble('user',text);input.value='';trackActiveDay();showTyping();
+    const sendBtn=$('#sendChatBtn');sendBtn.disabled=true;
+    callAI(text).finally(()=>{sendBtn.disabled=false;});
+  }
+
+  /* === STATS === */
+  function drawBarChart(canvas,labels,values,color){
+    const ctx=canvas.getContext('2d'),dpr=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.height;
+    canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+    const max=Math.max(1,...values),padding=30,barW=(w-padding*2)/values.length*0.6,gap=(w-padding*2)/values.length;
+    let progress=0;
+    function frame(){
+      progress+=0.06;if(progress>1)progress=1;ctx.clearRect(0,0,w,h);
+      values.forEach((v,i)=>{
+        const barH=(v/max)*(h-50)*progress,x=padding+i*gap+gap*0.2,y=h-30-barH;
+        const grad=ctx.createLinearGradient(0,y,0,h-30);grad.addColorStop(0,color);grad.addColorStop(1,'rgba(59,130,246,0.15)');
+        ctx.fillStyle=grad;ctx.beginPath();
+        ctx.roundRect?ctx.roundRect(x,y,barW,barH,6):ctx.rect(x,y,barW,barH);ctx.fill();
+        ctx.fillStyle='#94A3B8';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(labels[i],x+barW/2,h-12);
+        if(progress===1){ctx.fillStyle='#F8FAFC';ctx.fillText(v,x+barW/2,y-6);}
+      });
+      if(progress<1)requestAnimationFrame(frame);
+    }
+    frame();
+  }
+  function renderStats(){
+    const stories=getStories(),days=[],counts=[];
+    for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.toISOString().slice(0,10);days.push(d.toLocaleDateString('id-ID',{weekday:'short'}));counts.push(stories.filter(s=>new Date(s.createdAt).toISOString().slice(0,10)===key).length);}
+    drawBarChart($('#chartStories'),days,counts,'#3B82F6');
+    const moods=['😊 Senang','😔 Sedih','😡 Marah','😰 Cemas','😴 Lelah','😍 Bahagia'];
+    drawBarChart($('#chartMood'),moods.map(m=>m.split(' ')[0]),moods.map(m=>stories.filter(s=>s.mood===m).length),'#818CF8');
+  }
+
+  /* === BUY PAGE === */
+  function setupBuyPage(){
+    // Isi tanggal otomatis
+    const today=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+    $('#buyDate').value=today;
+
+    $('#sendOrderBtn').addEventListener('click',()=>{
+      const name=$('#buyName').value.trim();
+      const date=$('#buyDate').value.trim();
+      const type=$('#buyType').value;
+      const target=$('#buyTarget').value.trim();
+      const desc=$('#buyDesc').value.trim();
+      const phone=$('#buyPhone').value.trim();
+      const ref=$('#buyRef').value.trim();
+
+      if(!name){toast('Nama kamu wajib diisi','error');return;}
+      if(!type){toast('Pilih jenis website dulu','error');return;}
+      if(!desc){toast('Penjelasan website wajib diisi','error');return;}
+
+      const msg=
+`🛒 *PEMESANAN WEBSITE - Ruang Cerita AI*
+
+👤 *Nama Pemesan:* ${name}
+📅 *Tanggal Pesan:* ${date}
+🌐 *Jenis Website:* ${type}
+🎯 *Untuk Siapa:* ${target||'-'}
+📱 *No. WA Pemesan:* ${phone||'-'}
+
+📝 *Penjelasan Website:*
+${desc}
+
+🔗 *Referensi:* ${ref||'Tidak ada'}
+
+---
+Dikirim via Ruang Cerita AI ✨`;
+
+      const waURL='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(msg);
+      window.open(waURL,'_blank');
+      toast('Membuka WhatsApp... Klik Kirim di WA-mu! 🚀');
+    });
+  }
+
+  /* === SETTINGS === */
+  function updateApiKeyUI(){
+    const provider=$('#aiProvider').value,noteEl=$('#defaultKeyNote'),noteLabel=$('#apiKeyNote'),input=$('#apiKeyInput');
+    if(provider==='groq'){ noteEl.style.display='block';noteLabel.textContent='(opsional — sudah ada default)';input.placeholder='Kosongkan untuk pakai key default Groq'; }
+    else { noteEl.style.display='none';noteLabel.textContent='(wajib)';input.placeholder='Masukkan API Key-mu...'; }
+  }
+  function renderSettingsPage(){
+    settings=getSettings();
+    $('#userNameInput').value=settings.userName||'';$('#aiProvider').value=settings.provider||'groq';
+    $('#apiKeyInput').value=settings.apiKey||'';$('#darkModeToggle').checked=settings.theme==='dark';
+    updateApiKeyUI();
+  }
+  function setupSettingsPage(){
+    $('#aiProvider').addEventListener('change',updateApiKeyUI);
+    $('#saveNameBtn').addEventListener('click',()=>{ settings=getSettings();settings.userName=$('#userNameInput').value.trim();setSettings(settings);toast('Nama berhasil disimpan');renderDashboard(); });
+    $('#saveApiKeyBtn').addEventListener('click',()=>{ settings=getSettings();settings.provider=$('#aiProvider').value;settings.apiKey=$('#apiKeyInput').value.trim();setSettings(settings);toast('Pengaturan AI berhasil disimpan');$('#aiBadgeLabel').textContent=PROVIDER_LABELS[settings.provider]||settings.provider; });
+    $('#darkModeToggle').addEventListener('change',e=>{ settings=getSettings();settings.theme=e.target.checked?'dark':'light';setSettings(settings);applyTheme(); });
+    $('#exportBtn').addEventListener('click',()=>{ const data={stories:getStories(),settings:getSettings(),chatlog:getChatLog()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ruang-cerita-ai-backup.json';a.click();URL.revokeObjectURL(url);toast('Data berhasil diexport'); });
+    $('#importBtn').addEventListener('click',()=>$('#importFile').click());
+    $('#importFile').addEventListener('change',e=>{ const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const data=JSON.parse(ev.target.result);if(data.stories)setStories(data.stories);if(data.settings)setSettings(data.settings);if(data.chatlog)setChatLog(data.chatlog);settings=getSettings();applyTheme();toast('Data berhasil diimport');renderDashboard();}catch(err){toast('File tidak valid','error');}};reader.readAsText(file);e.target.value=''; });
+    $('#deleteAllBtn').addEventListener('click',()=>{ $('#confirmTitle').textContent='Hapus Semua Data';$('#confirmText').textContent='Semua cerita, chat, dan pengaturan akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.';pendingDeleteId='ALL';showModal('#confirmModal'); });
+  }
+
+  /* === MODALS === */
+  function setupModals(){
+    $('#confirmCancel').addEventListener('click',()=>{hideModal('#confirmModal');pendingDeleteId=null;});
+    $('#confirmOk').addEventListener('click',()=>{
+      if(pendingDeleteId==='ALL'){ localStorage.removeItem(DB_KEY);localStorage.removeItem(CHATLOG_KEY);localStorage.removeItem(ACTIVE_DAYS_KEY);localStorage.removeItem('rca_draft');toast('Semua data telah dihapus');renderDashboard();renderStories();renderChat(); }
+      else if(pendingDeleteId){ const stories=getStories().filter(s=>s.id!==pendingDeleteId);setStories(stories);toast('Cerita dihapus');renderStories();renderDashboard(); }
+      pendingDeleteId=null;hideModal('#confirmModal');
+    });
+    $('#readCloseBtn').addEventListener('click',()=>hideModal('#readModal'));
+    [$('#confirmModal'),$('#readModal')].forEach(modal=>{ modal.addEventListener('click',e=>{if(e.target===modal)hideModal('#'+modal.id);}); });
+  }
+
+  /* === INIT === */
+  function init(){
+    settings=getSettings();applyTheme();setupNav();setupWritePage();setupStoriesPage();
+    setupChatPage();setupBuyPage();setupSettingsPage();setupModals();attachRipple();
+    trackActiveDay();renderDashboard();
+  }
+
+})();
+</script>
+</body>
+</html>
